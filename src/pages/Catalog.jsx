@@ -1,3 +1,4 @@
+import { matchesSearch as textMatches } from '@/lib/searchText';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Search, Filter, SlidersHorizontal, ChevronDown, ShoppingBag, X } from 'lucide-react';
 import { getProducts, getCategories } from '../services/supabase/inventoryService';
@@ -48,7 +49,8 @@ const Catalog = () => {
     const filteredProducts = useMemo(() => {
         return products
             .filter(p => {
-                const matchesSearch = !searchQuery || p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || p.name_ar?.toLowerCase().includes(searchQuery.toLowerCase());
+                // البحث يدعم الأرقام العربية والإنجليزية معًا (مثال: 715 يجد «(٧١٥)»)
+                const matchesSearch = textMatches(`${p.name || ''} ${p.description || ''}`, searchQuery);
                 const matchesCategory = selectedCategory === 'all'
                     || p.category_id === selectedCategory
                     || p.categories?.name === selectedCategory
