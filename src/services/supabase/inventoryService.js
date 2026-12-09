@@ -1,4 +1,5 @@
 import { supabase } from '@/supabaseClient';
+import { buildProductSearchFilter } from '@/lib/searchText';
 
 const isConfigured = () => {
     const url = import.meta.env.VITE_SUPABASE_URL || 'https://bbmnnvzuhjgrtbhksmel.supabase.co';
@@ -13,7 +14,11 @@ export const getProducts = async (filters = {}) => {
     }
     try {
         let q = supabase.from('products').select('*, categories(name)').order('created_at', { ascending: false });
-        if (filters.search) q = q.ilike('name', `%${filters.search}%`);
+        if (filters.search) {
+            // البحث يدعم الأرقام العربية والإنجليزية معًا (مثال: 715 يجد «(٧١٥)»)
+            const searchFilter = buildProductSearchFilter(filters.search);
+            if (searchFilter) q = q.or(searchFilter);
+        }
         if (filters.categoryId) {
             // Support filtering by either the legacy single category_id or the new category_ids array
             q = q.or(`category_id.eq.${filters.categoryId},category_ids.cs.[${filters.categoryId}]`);
@@ -213,4 +218,3 @@ export const deleteCategory = async (id) => {
         return { error: e.message }; 
     }
 };
-
