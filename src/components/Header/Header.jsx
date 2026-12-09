@@ -3,6 +3,7 @@ import { User, ShoppingCart, Search, Globe, LogOut, ChevronDown, ShieldCheck, Pa
 import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabaseClient';
 import { checkIsAdmin } from '@/services/supabase/adminClient';
+import { buildProductSearchFilter } from '@/lib/searchText';
 import { useCart } from '../../context/CartContext';
 import './Header.css';
 import './AccountDropdown.css';
@@ -31,15 +32,16 @@ const Header = () => {
     let cancelled = false;
     (async () => {
       try {
-        const term = debouncedTerm.replace(/%/g, '').replace(/,/g, '');
-        // محاولة البحث عبر Supabase بـ ilike مع limit 6
+        // البحث يدعم الأرقام العربية والإنجليزية معًا (مثال: 715 يجد «(٧١٥)»)
+        const orFilter = buildProductSearchFilter(debouncedTerm);
+        if (!orFilter) { setDbResults([]); return; }
         const { data, error } = await supabase
           .from('products')
-          .select('name, name_ar')
-          .or(`name.ilike.%${term}%,name_ar.ilike.%${term}%`)
+          .select('name')
+          .or(orFilter)
           .limit(6);
         if (!cancelled && !error && Array.isArray(data)) {
-          setDbResults(data.map(p => p.name || p.name_ar).filter(Boolean));
+          setDbResults(data.map(p => p.name).filter(Boolean));
         } else if (!cancelled && error) {
           // fallback: لا شيء
           setDbResults([]);
